@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>订单支付</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+display:flex;justify-content:center;align-items:center;min-height:100vh;
+background:#f0f2f5}
+.card{background:#fff;border-radius:16px;padding:35px 25px;text-align:center;
+box-shadow:0 4px 20px rgba(0,0,0,.08);max-width:360px;width:92%}
+.icon{font-size:48px;margin-bottom:12px}
+h2{color:#333;font-size:20px;margin-bottom:18px;font-weight:600}
+.info{color:#888;font-size:14px;margin:6px 0;word-break:break-all}
+.btn{display:block;width:100%;padding:15px;border:none;border-radius:10px;
+font-size:17px;font-weight:600;cursor:pointer;margin-top:22px;
+background:linear-gradient(135deg,#07c160,#06ad56);color:#fff;
+box-shadow:0 4px 12px rgba(7,193,96,.3);transition:transform .1s}
+.btn:active{transform:scale(.97)}
+#st{margin-top:16px;color:#999;font-size:13px;min-height:20px}
+.err{color:#e74c3c!important}
+</style></head><body>
+<div class="card">
+<div class="icon">💳</div>
+<h2>微信支付</h2>
+<div id="st">正在准备支付...</div>
+<button class="btn" onclick="doPay()">立即支付</button>
+</div>
+<script>
+var st=document.getElementById("st");
+function getParams(){
+  try{
+    var s=location.search.substring(1);
+    var pairs=s.split("&");
+    for(var i=0;i<pairs.length;i++){
+      var kv=pairs[i].split("=");
+      if(kv[0]==="params"){
+        return JSON.parse(decodeURIComponent(kv[1]));
+      }
+    }
+  }catch(e){}
+  return null;
+}
+var payParams=getParams();
+if(!payParams){
+  st.innerText="支付参数无效";
+  st.className="err";
+}
+function doPay(){
+  if(!payParams){st.innerText="支付参数无效";st.className="err";return}
+  if(typeof WeixinJSBridge==="undefined"){
+    st.innerText="请在微信中打开此链接";st.className="err";return;
+  }
+  st.innerText="正在调起支付...";st.className="";
+  WeixinJSBridge.invoke("getBrandWCPayRequest",payParams,function(r){
+    if(r.err_msg==="get_brand_wcpay_request:ok"){
+      st.innerText="✅ 支付成功！";st.className="";
+    }else if(r.err_msg==="get_brand_wcpay_request:cancel"){
+      st.innerText="支付已取消，点击按钮重试";st.className="";
+    }else{
+      st.innerText="支付失败: "+(r.err_msg||"未知错误");st.className="err";
+    }
+  });
+}
+if(payParams){
+  if(typeof WeixinJSBridge!=="undefined"){doPay()}
+  else if(document.addEventListener){
+    document.addEventListener("WeixinJSBridgeReady",doPay,false);
+  }
+}
+</script></body></html>
